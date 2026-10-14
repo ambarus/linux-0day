@@ -11,6 +11,8 @@
 #include <linux/err.h>
 #include <linux/firmware/samsung/exynos-acpm-protocol.h>
 #include <linux/interrupt.h>
+#include <linux/limits.h>
+#include <linux/math.h>
 #include <linux/minmax.h>
 #include <linux/mod_devicetable.h>
 #include <linux/module.h>
@@ -276,13 +278,15 @@ static int acpm_tmu_set_trips(struct thermal_zone_device *tz, int low, int high)
 
 	/* If a valid lower bound exists, set the threshold and enable its interrupt */
 	if (low > -INT_MAX) {
-		thresholds[0] = clamp_val(low / MILLIDEGREE_PER_DEGREE, 0, 255);
+		thresholds[0] = clamp_val(low / MILLIDEGREE_PER_DEGREE, 0,
+					  S8_MAX);
 		inten |= BIT(0);
 	}
 
 	/* If a valid upper bound exists, set the threshold and enable its interrupt */
 	if (high < INT_MAX) {
-		thresholds[1] = clamp_val(high / MILLIDEGREE_PER_DEGREE, 0, 255);
+		high = clamp_val(high, 0, S8_MAX * MILLIDEGREE_PER_DEGREE);
+		thresholds[1] = DIV_ROUND_UP(high, MILLIDEGREE_PER_DEGREE);
 		inten |= BIT(1);
 	}
 
