@@ -362,8 +362,9 @@ static bool acpm_tmu_clear_pending_irq(struct acpm_tmu_sensor *sensor)
 	ret = ops->clear_tz_irq(priv->handle, priv->mbox_chan_id,
 				sensor->group->id);
 	if (ret) {
-		dev_err(priv->dev, "Sensor %u: failed to clear IRQ (%d)\n",
-			sensor->group->id, ret);
+		dev_err_ratelimited(priv->dev,
+				    "Sensor %u: failed to clear IRQ (%d)\n",
+				    sensor->group->id, ret);
 		return false;
 	}
 
@@ -379,7 +380,7 @@ static irqreturn_t acpm_tmu_thread_fn(int irq, void *id)
 
 	ret = pm_runtime_resume_and_get(dev);
 	if (ret) {
-		dev_err(dev, "Failed to resume: %d\n", ret);
+		dev_err_ratelimited(dev, "Failed to resume: %d\n", ret);
 		return IRQ_NONE;
 	}
 
